@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laporan Keuangan Kopi</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root{
+  --coffee-dark:#2B1B12;
+  --coffee-mid:#5C3A21;
+  --coffee-light:#8B5E3C;
+  --cream:#F3E8D8;
+  --cream-light:#FBF6EE;
+  --gold:#C08A3E;
+  --rust:#A8442C;
+  --sage:#6E7F5C;
+  --line:#DCCBB0;
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:var(--cream);
+  font-family:'Inter',sans-serif;
+  color:var(--coffee-dark);
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 60px;}
+
+/* HEADER */
+header{
+  display:flex;justify-content:space-between;align-items:flex-end;
+  flex-wrap:wrap;gap:14px;
+  padding-bottom:18px;margin-bottom:22px;
+  border-bottom:3px double var(--coffee-mid);
+}
+.brand{display:flex;align-items:center;gap:12px;}
+.brand .cup{
+  width:44px;height:44px;border-radius:50%;
+  background:var(--coffee-dark);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;color:var(--cream);flex-shrink:0;
+}
+.brand-text input{
+  font-family:'Fraunces',serif;font-weight:700;font-size:24px;
+  color:var(--coffee-dark);background:transparent;border:none;
+  padding:2px 4px;border-radius:4px;
+}
+.brand-text input:focus{outline:2px solid var(--gold);background:var(--cream-light);}
+.brand-text .tag{font-size:12.5px;color:var(--coffee-light);letter-spacing:.04em;margin-top:1px;}
+.header-controls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;}
+select, .btn, input[type=text], input[type=number], input[type=date], textarea{
+  font-family:'Inter',sans-serif;font-size:14px;
+}
+select{
+  padding:9px 12px;border:1.5px solid var(--coffee-mid);border-radius:8px;
+  background:var(--cream-light);color:var(--coffee-dark);font-weight:500;
+}
+.btn{
+  padding:9px 16px;border-radius:8px;border:1.5px solid var(--coffee-dark);
+  background:var(--coffee-dark);color:var(--cream-light);font-weight:600;
+  cursor:pointer;transition:transform .12s ease, opacity .12s ease;
+}
+.btn:hover{opacity:.88;}
+.btn:active{transform:scale(.97);}
+.btn.outline{background:transparent;color:var(--coffee-dark);}
+.btn.small{padding:6px 11px;font-size:12.5px;border-radius:6px;}
+.btn.danger{border-color:var(--rust);color:var(--rust);background:transparent;}
+
+/* NAV TABS */
+nav{display:flex;gap:6px;margin-bottom:24px;flex-wrap:wrap;}
+nav button{
+  font-family:'Inter',sans-serif;font-weight:600;font-size:14px;
+  padding:10px 16px;border-radius:999px;border:1.5px solid var(--coffee-mid);
+  background:transparent;color:var(--coffee-mid);cursor:pointer;
+}
+nav button.active{background:var(--coffee-dark);border-color:var(--coffee-dark);color:var(--cream-light);}
+
+.view{display:none;}
+.view.active{display:block;}
+
+/* DASHBOARD */
+.dash-grid{display:grid;grid-template-columns:280px 1fr;gap:20px;align-items:start;}
+@media(max-width:720px){.dash-grid{grid-template-columns:1fr;}}
+
+/* RECEIPT */
+.receipt{
+  background:var(--cream-light);
+  font-family:'JetBrains Mono',monospace;
+  padding:22px 20px 30px;
+  border-radius:2px;
+  box-shadow:0 3px 0 var(--line), 0 10px 22px rgba(43,27,18,.13);
+  position:relative;
+  background-image:
+    linear-gradient(45deg, var(--cream) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--cream) 25%, transparent 25%);
+  background-position: bottom left;
+  background-size: 14px 14px;
+  background-repeat: repeat-x;
+  padding-bottom:38px;
+}
+.receipt h3{
+  font-family:'Fraunces',serif;font-size:15px;letter-spacing:.06em;
+  text-transform:uppercase;text-align:center;margin:0 0 3px;color:var(--coffee-dark);
+}
+.receipt .period{text-align:center;font-size:11px;color:var(--coffee-light);margin-bottom:14px;}
+.receipt .dashed{border-top:1.5px dashed var(--coffee-light);margin:10px 0;}
+.receipt .row{display:flex;justify-content:space-between;font-size:12.5px;padding:3px 0;}
+.receipt .row.total{font-weight:700;font-size:14px;padding-top:8px;}
+.receipt .row.total.laba{color:var(--sage);}
+.receipt .row.total.rugi{color:var(--rust);}
+.receipt .stamp{text-align:center;font-size:10px;color:var(--coffee-light);margin-top:14px;}
+
+/* STAT CARDS */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px;}
+@media(max-width:560px){.stat-row{grid-template-columns:1fr;}}
+.stat-card{
+  background:var(--cream-light);border:1px solid var(--line);border-radius:10px;
+  padding:14px 16px;
+}
+.stat-card .label{font-size:11.5px;color:var(--coffee-light);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;}
+.stat-card .value{font-family:'Fraunces',serif;font-size:20px;font-weight:600;color:var(--coffee-dark);}
+.stat-card .value.small{font-size:15px;}
+
+/* CHART */
+.chart-card{background:var(--cream-light);border:1px solid var(--line);border-radius:10px;padding:16px 18px;}
+.chart-card h4{margin:0 0 12px;font-family:'Fraunces',serif;font-size:15px;}
+.bars{display:flex;align-items:flex-end;gap:4px;height:140px;overflow-x:auto;padding-bottom:4px;}
+.bar-col{display:flex;flex-direction:column;align-items:center;min-width:20px;flex:1;height:100%;justify-content:flex-end;}
+.bar{width:100%;max-width:22px;background:linear-gradient(180deg,var(--gold),var(--coffee-mid));border-radius:3px 3px 0 0;min-height:2px;}
+.bar-col .day{font-size:9px;color:var(--coffee-light);margin-top:4px;}
+.empty-msg{color:var(--coffee-light);font-size:13.5px;padding:20px 4px;text-align:center;}
+
+/* FORM */
+.card{background:var(--cream-light);border:1px solid var(--line);border-radius:12px;padding:22px;max-width:560px;}
+.card h3{font-family:'Fraunces',serif;font-size:19px;margin:0 0 18px;}
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:12.5px;font-weight:600;color:var(--coffee-mid);margin-bottom:5px;}
+.field select, .field input, .field textarea{
+  width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:8px;
+  background:#fff;color:var(--coffee-dark);
+}
+.field select:focus, .field input:focus, .field textarea:focus{outline:2px solid var(--gold);border-color:var(--gold);}
+.field-row{display:flex;gap:12px;}
+.field-row .field{flex:1;}
+.checkbox-row{display:flex;align-items:center;gap:8px;margin-bottom:14px;}
+.checkbox-row input{width:16px;height:16px;}
+.subtotal-box{
+  background:var(--cream);border:1px dashed var(--coffee-light);border-radius:8px;
+  padding:12px 14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;
+}
+.subtotal-box .lbl{font-size:12.5px;color:var(--coffee-mid);font-weight:600;}
+.subtotal-box .amt{font-family:'JetBrains Mono',monospace;font-weight:700;font-size:17px;color:var(--coffee-dark);}
+.type-toggle{display:flex;gap:8px;margin-bottom:18px;}
+.type-toggle button{
+  flex:1;padding:10px;border-radius:8px;border:1.5px solid var(--coffee-mid);
+  background:transparent;color:var(--coffee-mid);font-weight:600;font-size:13px;cursor:pointer;
+}
+.type-toggle button.active{background:var(--coffee-mid);color:var(--cream-light);}
+.msg-ok{background:var(--sage);color:#fff;padding:10px 14px;border-radius:8px;font-size:13.5px;margin-bottom:14px;display:none;}
+
+/* TABLE */
+table{width:100%;border-collapse:collapse;font-size:13.5px;}
+thead th{
+  text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;
+  color:var(--coffee-light);border-bottom:2px solid var(--coffee-mid);padding:8px 8px;
+}
+tbody td{padding:9px 8px;border-bottom:1px solid var(--line);}
+tbody tr:hover{background:rgba(192,138,62,.08);}
+.tag{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;}
+.tag.in{background:rgba(110,127,92,.18);color:var(--sage);}
+.tag.out{background:rgba(168,68,44,.15);color:var(--rust);}
+.amt-in{color:var(--sage);font-weight:600;font-family:'JetBrains Mono',monospace;}
+.amt-out{color:var(--rust);font-weight:600;font-family:'JetBrains Mono',monospace;}
+.table-wrap{overflow-x:auto;background:var(--cream-light);border:1px solid var(--line);border-radius:10px;padding:6px 14px;}
+tfoot td{padding:10px 8px;font-weight:700;border-top:2px solid var(--coffee-mid);border-bottom:none;}
+.table-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;flex-wrap:wrap;gap:10px;}
+
+/* PRODUCT TABLE */
+.price-table-title{font-family:'Fraunces',serif;font-size:16px;margin:22px 0 10px;}
+.price-table-title:first-child{margin-top:0;}
+
+.footer-note{text-align:center;color:var(--coffee-light);font-size:12px;margin-top:36px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="brand">
+      <div class="cup">☕</div>
+      <div class="brand-text">
+        <input id="shopNameInput" type="text" value="Warung Kopi Saya">
+        <div class="tag">Laporan Keuangan Bulanan</div>
+      </div>
+    </div>
+    <div class="header-controls">
+      <select id="monthSelect"></select>
+      <button class="btn outline" id="exportBtn">⬇ Ekspor Excel</button>
+    </div>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" data-view="dashboard">Dasbor</button>
+    <button class="tab-btn" data-view="input">+ Transaksi</button>
+    <button class="tab-btn" data-view="riwayat">Riwayat</button>
+    <button class="tab-btn" data-view="produk">Produk &amp; Harga</button>
+  </nav>
+
+  <div id="loadingMsg" class="empty-msg">Memuat data…</div>
+
+  <!-- DASHBOARD -->
+  <section class="view active" id="view-dashboard">
+    <div class="dash-grid">
+      <div class="receipt">
+        <h3 id="receiptShop">Warung Kopi Saya</h3>
+        <div class="period" id="receiptPeriod">—</div>
+        <div class="dashed"></div>
+        <div class="row"><span>Pemasukan</span><span id="rIncome">Rp 0</span></div>
+        <div class="row"><span>Pengeluaran</span><span id="rExpense">Rp 0</span></div>
+        <div class="dashed"></div>
+        <div class="row total" id="rNetRow"><span>LABA BERSIH</span><span id="rNet">Rp 0</span></div>
+        <div class="stamp">*** dicetak otomatis ***</div>
+      </div>
+
+      <div>
+        <div class="stat-row">
+          <div class="stat-card">
+            <div class="label">Total Transaksi</div>
+            <div class="value" id="statCount">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Rata-rata / Hari</div>
+            <div class="value small" id="statAvg">Rp 0</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Produk Terlaris</div>
+            <div class="value small" id="statTop">-</div>
+          </div>
+        </div>
+        <div class="chart-card">
+          <h4>Pemasukan Harian</h4>
+          <div class="bars" id="dailyBars"><div class="empty-msg">Belum ada data transaksi bulan ini.</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- INPUT -->
+  <section class="view" id="view-input">
+    <div class="card">
+      <h3>Tambah Transaksi</h3>
+      <div class="msg-ok" id="successMsg">✓ Transaksi berhasil disimpan.</div>
+
+      <div class="type-toggle">
+        <button type="button" class="jenis-btn active" data-jenis="bubuk">Jual Kopi Bubuk</button>
+        <button type="button" class="jenis-btn" data-jenis="literan">Jual Kopi Literan</button>
+        <button type="button" class="jenis-btn" data-jenis="pengeluaran">Pengeluaran</button>
+      </div>
+
+      <div class="field">
+        <label>Tanggal</label>
+        <input type="date" id="fTanggal">
+      </div>
+
+      <!-- BUBUK FIELDS -->
+      <div id="fields-bubuk">
+        <div class="field">
+          <label>Jenis Kopi</label>
+          <select id="fProdukBubuk"></select>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Ukuran Kemasan</label>
+            <select id="fVarianBubuk"></select>
+          </div>
+          <div class="field">
+            <label>Jumlah (pcs)</label>
+            <input type="number" id="fQtyBubuk" value="1" min="1">
+          </div>
+        </div>
+      </div>
+
+      <!-- LITERAN FIELDS -->
+      <div id="fields-literan" style="display:none;">
+        <div class="field">
+          <label>Ukuran</label>
+          <select id="fVarianLiteran">
+            <option value="1L">1 Liter — Rp 50.000</option>
+            <option value="500ML">500 ML — Rp 30.000</option>
+            <option value="250ML">250 ML — Rp 15.000</option>
+          </select>
+        </div>
+        <div class="checkbox-row" id="pelajarRow">
+          <input type="checkbox" id="fPelajar">
+          <label for="fPelajar" style="margin:0;">Gunakan harga pelajar</label>
+        </div>
+        <div class="field">
+          <label>Jumlah (pcs)</label>
+          <input type="number" id="fQtyLiteran" value="1" min="1">
+        </div>
+      </div>
+
+      <!-- PENGELUARAN FIELDS -->
+      <div id="fields-pengeluaran" style="display:none;">
+        <div class="field">
+          <label>Deskripsi Pengeluaran</label>
+          <input type="text" id="fDeskripsi" placeholder="Contoh: Beli gas, cup, gula...">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Kategori</label>
+            <select id="fKategori">
+              <option>Bahan Baku</option>
+              <option>Operasional</option>
+              <option>Gaji</option>
+              <option>Lainnya</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Nominal (Rp)</label>
+            <input type="number" id="fNominal" placeholder="0" min="0">
+          </div>
+        </div>
+      </div>
+
+      <div class="subtotal-box" id="subtotalBox">
+        <span class="lbl" id="subtotalLabel">Subtotal</span>
+        <span class="amt" id="subtotalAmt">Rp 0</span>
+      </div>
+
+      <div class="field">
+        <label>Catatan (opsional)</label>
+        <textarea id="fCatatan" rows="2" placeholder="Catatan tambahan..."></textarea>
+      </div>
+
+      <button class="btn" id="saveBtn" style="width:100%;">Simpan Transaksi</button>
+    </div>
+  </section>
+
+  <!-- RIWAYAT -->
+  <section class="view" id="view-riwayat">
+    <div class="table-top">
+      <strong id="riwayatTitle">Riwayat Transaksi</strong>
+      <span style="font-size:12.5px;color:var(--coffee-light);" id="riwayatCount">0 transaksi</span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Tanggal</th><th>Jenis</th><th>Detail</th><th>Qty</th><th>Jumlah</th><th></th></tr>
+        </thead>
+        <tbody id="riwayatBody"></tbody>
+        <tfoot>
+          <tr><td colspan="4">Total Pemasukan</td><td colspan="2" class="amt-in" id="footIn">Rp 0</td></tr>
+          <tr><td colspan="4">Total Pengeluaran</td><td colspan="2" class="amt-out" id="footOut">Rp 0</td></tr>
+          <tr><td colspan="4">Laba Bersih</td><td colspan="2" id="footNet">Rp 0</td></tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- PRODUK -->
+  <section class="view" id="view-produk">
+    <div class="price-table-title">Kopi Bubuk — Harga per 24 Juli 2026</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Jenis Kopi</th><th>200g</th><th>250g</th><th>400g</th><th>500g</th><th>1kg</th></tr></thead>
+        <tbody id="produkBubukBody"></tbody>
+      </table>
+    </div>
+    <div class="price-table-title">Kopi Literan</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Ukuran</th><th>Harga Normal</th><th>Harga Pelajar</th></tr></thead>
+        <tbody>
+          <tr><td>1 Liter</td><td>Rp 50.000</td><td>—</td></tr>
+          <tr><td>500 ML</td><td>Rp 30.000</td><td>Rp 12.000</td></tr>
+          <tr><td>250 ML</td><td>Rp 15.000</td><td>Rp 7.000</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="footer-note">Data disimpan otomatis di penyimpanan pribadi Anda — tetap ada saat Anda kembali membuka halaman ini.</div>
+</div>
+
+<script>
+// ---------- DATA PRODUK ----------
+const BUBUK_PRODUCTS = [
+  {name:'Robusta Temanggung', prices:{'200g':37000,'250g':45000,'400g':69000,'500g':85000,'1kg':160000}},
+  {name:'Arabica Komersial', prices:{'200g':59000,'250g':72500,'400g':113000,'500g':140000,'1kg':270000}},
+  {name:'Arabica Temanggung', prices:{'200g':65000,'250g':80000,'400g':125000,'500g':155000,'1kg':300000}},
+  {name:'Arabica Kerinci Honey', prices:{'200g':69000,'250g':85000,'400g':133000,'500g':165000,'1kg':320000}},
+  {name:'Arabica Wine Temanggung', prices:{'200g':75000,'250g':92500,'400g':145000,'500g':180000,'1kg':350000}},
+  {name:'Arabica Gayo Natural', prices:{'200g':75000,'250g':92500,'400g':145000,'500g':180000,'1kg':350000}},
+  {name:'Arabica Wine Gayo', prices:{'200g':79000,'250g':97500,'400g':153000,'500g':190000,'1kg':370000}},
+  {name:'Robusta Lanang Temanggung', prices:{'200g':49000,'250g':60000,'400g':93000,'500g':115000,'1kg':220000}},
+  {name:'Housblend 60:40', prices:{'200g':45800,'250g':56000,'400g':86600,'500g':107000,'1kg':204000}},
+];
+const LITERAN_PRICES = {
+  '1L':{normal:50000, pelajar:null, label:'1 Liter'},
+  '500ML':{normal:30000, pelajar:12000, label:'500 ML'},
+  '250ML':{normal:15000, pelajar:7000, label:'250 ML'},
+};
+const SIZES = ['200g','250g','400g','500g','1kg'];
+
+// ---------- STATE ----------
+let transactions = [];
+let currentView = 'dashboard';
+let currentJenis = 'bubuk';
+
+const fmt = n => 'Rp ' + Math.round(n).toLocaleString('id-ID');
+const todayStr = () => new Date().toISOString().slice(0,10);
+const monthKey = d => d.slice(0,7);
+
+// ---------- STORAGE ----------
+async function loadData(){
+  try{
+    const res = await window.storage.get('coffee-transactions', false);
+    transactions = res && res.value ? JSON.parse(res.value) : [];
+  }catch(e){ transactions = []; }
+  try{
+    const nameRes = await window.storage.get('coffee-shop-name', false);
+    if(nameRes && nameRes.value){
+      document.getElementById('shopNameInput').value = nameRes.value;
+      document.getElementById('receiptShop').textContent = nameRes.value;
+    }
+  }catch(e){}
+  document.getElementById('loadingMsg').style.display = 'none';
+}
+async function saveTransactions(){
+  try{ await window.storage.set('coffee-transactions', JSON.stringify(transactions), false); }
+  catch(e){ console.error('Gagal menyimpan', e); }
+}
+async function saveShopName(name){
+  try{ await window.storage.set('coffee-shop-name', name, false); }catch(e){}
+}
+
+// ---------- INIT FORM SELECTS ----------
+function initFormSelects(){
+  const prodSel = document.getElementById('fProdukBubuk');
+  prodSel.innerHTML = BUBUK_PRODUCTS.map(p=>`<option value="${p.name}">${p.name}</option>`).join('');
+  updateVarianBubuk();
+  prodSel.addEventListener('change', updateVarianBubuk);
+  document.getElementById('fVarianBubuk').addEventListener('change', updateSubtotal);
+  document.getElementById('fQtyBubuk').addEventListener('input', updateSubtotal);
+  document.getElementById('fVarianLiteran').addEventListener('change', ()=>{togglePelajarRow(); updateSubtotal();});
+  document.getElementById('fPelajar').addEventListener('change', updateSubtotal);
+  document.getElementById('fQtyLiteran').addEventListener('input', updateSubtotal);
+  document.getElementById('fNominal').addEventListener('input', updateSubtotal);
+  document.getElementById('fTanggal').value = todayStr();
+}
+function updateVarianBubuk(){
+  const prod = BUBUK_PRODUCTS.find(p=>p.name===document.getElementById('fProdukBubuk').value);
+  const sel = document.getElementById('fVarianBubuk');
+  sel.innerHTML = SIZES.map(s=>`<option value="${s}">${s} — ${fmt(prod.prices[s])}</option>`).join('');
+  updateSubtotal();
+}
+function togglePelajarRow(){
+  const v = document.getElementById('fVarianLiteran').value;
+  document.getElementById('pelajarRow').style.display = (v==='1L') ? 'none':'flex';
+  if(v==='1L') document.getElementById('fPelajar').checked = false;
+}
+function updateSubtotal(){
+  let label='Subtotal', amt=0;
+  if(currentJenis==='bubuk'){
+    const prod = BUBUK_PRODUCTS.find(p=>p.name===document.getElementById('fProdukBubuk').value);
+    const size = document.getElementById('fVarianBubuk').value;
+    const qty = parseInt(document.getElementById('fQtyBubuk').value)||0;
+    amt = (prod ? prod.prices[size] : 0) * qty;
+  } else if(currentJenis==='literan'){
+    const v = document.getElementById('fVarianLiteran').value;
+    const pelajar = document.getElementById('fPelajar').checked;
+    const qty = parseInt(document.getElementById('fQtyLiteran').value)||0;
+    const info = LITERAN_PRICES[v];
+    const price = (pelajar && info.pelajar) ? info.pelajar : info.normal;
+    amt = price*qty;
+  } else {
+    label='Nominal Pengeluaran';
+    amt = parseFloat(document.getElementById('fNominal').value)||0;
+  }
+  document.getElementById('subtotalLabel').textContent = label;
+  document.getElementById('subtotalAmt').textContent = fmt(amt);
+}
+
+// ---------- JENIS TOGGLE ----------
+document.querySelectorAll('.jenis-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.jenis-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentJenis = btn.dataset.jenis;
+    document.getElementById('fields-bubuk').style.display = currentJenis==='bubuk' ? 'block':'none';
+    document.getElementById('fields-literan').style.display = currentJenis==='literan' ? 'block':'none';
+    document.getElementById('fields-pengeluaran').style.display = currentJenis==='pengeluaran' ? 'block':'none';
+    if(currentJenis==='literan') togglePelajarRow();
+    updateSubtotal();
+  });
+});
+
+// ---------- SAVE TRANSACTION ----------
+document.getElementById('saveBtn').addEventListener('click', async ()=>{
+  const tanggal = document.getElementById('fTanggal').value || todayStr();
+  const catatan = document.getElementById('fCatatan').value.trim();
+  let tx = {id: Date.now().toString(), tanggal, catatan};
+
+  if(currentJenis==='bubuk'){
+    const prod = BUBUK_PRODUCTS.find(p=>p.name===document.getElementById('fProdukBubuk').value);
+    const size = document.getElementById('fVarianBubuk').value;
+    const qty = parseInt(document.getElementById('fQtyBubuk').value)||0;
+    if(qty<=0){ alert('Jumlah harus lebih dari 0'); return; }
+    tx.type = 'in';
+    tx.kategori = 'Kopi Bubuk';
+    tx.detail = `${prod.name} (${size})`;
+    tx.qty = qty;
+    tx.hargaSatuan = prod.prices[size];
+    tx.jumlah = prod.prices[size]*qty;
+  } else if(currentJenis==='literan'){
+    const v = document.getElementById('fVarianLiteran').value;
+    const pelajar = document.getElementById('fPelajar').checked;
+    const qty = parseInt(document.getElementById('fQtyLiteran').value)||0;
+    if(qty<=0){ alert('Jumlah harus lebih dari 0'); return; }
+    const info = LITERAN_PRICES[v];
+    const price = (pelajar && info.pelajar) ? info.pelajar : info.normal;
+    tx.type = 'in';
+    tx.kategori = 'Kopi Literan';
+    tx.detail = `${info.label}${pelajar?' (Harga Pelajar)':''}`;
+    tx.qty = qty;
+    tx.hargaSatuan = price;
+    tx.jumlah = price*qty;
+  } else {
+    const desk = document.getElementById('fDeskripsi').value.trim();
+    const kat = document.getElementById('fKategori').value;
+    const nominal = parseFloat(document.getElementById('fNominal').value)||0;
+    if(!desk){ alert('Isi deskripsi pengeluaran'); return; }
+    if(nominal<=0){ alert('Nominal harus lebih dari 0'); return; }
+    tx.type = 'out';
+    tx.kategori = kat;
+    tx.detail = desk;
+    tx.qty = 1;
+    tx.hargaSatuan = nominal;
+    tx.jumlah = nominal;
+  }
+
+  transactions.push(tx);
+  await saveTransactions();
+
+  document.getElementById('successMsg').style.display='block';
+  setTimeout(()=>{document.getElementById('successMsg').style.display='none';}, 2200);
+
+  document.getElementById('fCatatan').value='';
+  document.getElementById('fDeskripsi').value='';
+  document.getElementById('fNominal').value='';
+  document.getElementById('fQtyBubuk').value=1;
+  document.getElementById('fQtyLiteran').value=1;
+  updateSubtotal();
+
+  renderAll();
+});
+
+// ---------- SHOP NAME ----------
+document.getElementById('shopNameInput').addEventListener('change', (e)=>{
+  document.getElementById('receiptShop').textContent = e.target.value || 'Warung Kopi Saya';
+  saveShopName(e.target.value);
+});
+
+// ---------- NAV ----------
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+    document.getElementById('view-'+btn.dataset.view).classList.add('active');
+    currentView = btn.dataset.view;
+  });
+});
+
+// ---------- MONTH SELECT ----------
+function monthLabel(key){
+  const [y,m] = key.split('-');
+  const names=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  return `${names[parseInt(m)-1]} ${y}`;
+}
+function refreshMonthSelect(){
+  const sel = document.getElementById('monthSelect');
+  const cur = todayStr().slice(0,7);
+  const keys = new Set(transactions.map(t=>monthKey(t.tanggal)));
+  keys.add(cur);
+  const sorted = Array.from(keys).sort().reverse();
+  const prevVal = sel.value || cur;
+  sel.innerHTML = sorted.map(k=>`<option value="${k}">${monthLabel(k)}</option>`).join('');
+  sel.value = sorted.includes(prevVal) ? prevVal : cur;
+}
+document.getElementById('monthSelect').addEventListener('change', renderAll);
+
+// ---------- RENDER DASHBOARD ----------
+function getMonthTx(){
+  const mk = document.getElementById('monthSelect').value;
+  return transactions.filter(t=>monthKey(t.tanggal)===mk);
+}
+function renderDashboard(){
+  const mk = document.getElementById('monthSelect').value;
+  const txs = getMonthTx();
+  const income = txs.filter(t=>t.type==='in').reduce((s,t)=>s+t.jumlah,0);
+  const expense = txs.filter(t=>t.type==='out').reduce((s,t)=>s+t.jumlah,0);
+  const net = income - expense;
+
+  document.getElementById('receiptShop').textContent = document.getElementById('shopNameInput').value || 'Warung Kopi Saya';
+  document.getElementById('receiptPeriod').textContent = monthLabel(mk);
+  document.getElementById('rIncome').textContent = fmt(income);
+  document.getElementById('rExpense').textContent = fmt(expense);
+  document.getElementById('rNet').textContent = fmt(net);
+  const netRow = document.getElementById('rNetRow');
+  netRow.classList.remove('laba','rugi');
+  netRow.classList.add(net>=0 ? 'laba':'rugi');
+  document.getElementById('rNetRow').querySelector('span').textContent = net>=0 ? 'LABA BERSIH' : 'RUGI BERSIH';
+
+  const inTxs = txs.filter(t=>t.type==='in');
+  document.getElementById('statCount').textContent = txs.length;
+
+  const daysWithData = new Set(inTxs.map(t=>t.tanggal)).size || 1;
+  document.getElementById('statAvg').textContent = fmt(income/daysWithData);
+
+  const prodTotals = {};
+  inTxs.forEach(t=>{ prodTotals[t.detail] = (prodTotals[t.detail]||0) + t.qty; });
+  let topProd = '-';
+  let topQty = 0;
+  Object.entries(prodTotals).forEach(([k,v])=>{ if(v>topQty){topQty=v; topProd=k;} });
+  document.getElementById('statTop').textContent = topProd;
+
+  const byDay = {};
+  inTxs.forEach(t=>{ byDay[t.tanggal] = (byDay[t.tanggal]||0) + t.jumlah; });
+  const days = Object.keys(byDay).sort();
+  const barsEl = document.getElementById('dailyBars');
+  if(days.length===0){
+    barsEl.innerHTML = '<div class="empty-msg">Belum ada data transaksi bulan ini.</div>';
+  } else {
+    const max = Math.max(...days.map(d=>byDay[d]));
+    barsEl.innerHTML = days.map(d=>{
+      const h = Math.max(4, Math.round((byDay[d]/max)*130));
+      const dayNum = d.split('-')[2];
+      return `<div class="bar-col" title="${d}: ${fmt(byDay[d])}"><div class="bar" style="height:${h}px;"></div><div class="day">${dayNum}</div></div>`;
+    }).join('');
+  }
+}
+
+// ---------- RENDER RIWAYAT ----------
+function renderRiwayat(){
+  const txs = getMonthTx().slice().sort((a,b)=> b.tanggal.localeCompare(a.tanggal) || parseInt(b.id)-parseInt(a.id));
+  const body = document.getElementById('riwayatBody');
+  document.getElementById('riwayatCount').textContent = txs.length + ' transaksi';
+  if(txs.length===0){
+    body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--coffee-light);padding:24px;">Belum ada transaksi bulan ini.</td></tr>';
+  } else {
+    body.innerHTML = txs.map(t=>`
+      <tr>
+        <td>${t.tanggal}</td>
+        <td><span class="tag ${t.type}">${t.type==='in'?'Pemasukan':'Pengeluaran'}</span></td>
+        <td>${t.detail}${t.catatan?`<br><span style="color:var(--coffee-light);font-size:11.5px;">${t.catatan}</span>`:''}</td>
+        <td>${t.qty}</td>
+        <td class="${t.type==='in'?'amt-in':'amt-out'}">${fmt(t.jumlah)}</td>
+        <td><button class="btn small danger" data-del="${t.id}">Hapus</button></td>
+      </tr>`).join('');
+  }
+  body.querySelectorAll('[data-del]').forEach(b=>{
+    b.addEventListener('click', async ()=>{
+      if(!confirm('Hapus transaksi ini?')) return;
+      transactions = transactions.filter(t=>t.id!==b.dataset.del);
+      await saveTransactions();
+      renderAll();
+    });
+  });
+  const income = getMonthTx().filter(t=>t.type==='in').reduce((s,t)=>s+t.jumlah,0);
+  const expense = getMonthTx().filter(t=>t.type==='out').reduce((s,t)=>s+t.jumlah,0);
+  document.getElementById('footIn').textContent = fmt(income);
+  document.getElementById('footOut').textContent = fmt(expense);
+  document.getElementById('footNet').textContent = fmt(income-expense);
+}
+
+// ---------- RENDER PRODUK TABLE ----------
+function renderProdukTable(){
+  const body = document.getElementById('produkBubukBody');
+  body.innerHTML = BUBUK_PRODUCTS.map(p=>`
+    <tr><td>${p.name}</td>${SIZES.map(s=>`<td>${fmt(p.prices[s])}</td>`).join('')}</tr>
+  `).join('');
+}
+
+// ---------- EXPORT EXCEL ----------
+document.getElementById('exportBtn').addEventListener('click', ()=>{
+  const mk = document.getElementById('monthSelect').value;
+  const txs = getMonthTx();
+  const wsData = [['Tanggal','Jenis','Kategori','Detail','Qty','Harga Satuan','Jumlah','Catatan']];
+  txs.forEach(t=>{
+    wsData.push([t.tanggal, t.type==='in'?'Pemasukan':'Pengeluaran', t.kategori, t.detail, t.qty, t.hargaSatuan, t.jumlah, t.catatan||'']);
+  });
+  const income = txs.filter(t=>t.type==='in').reduce((s,t)=>s+t.jumlah,0);
+  const expense = txs.filter(t=>t.type==='out').reduce((s,t)=>s+t.jumlah,0);
+  const summaryData = [
+    ['Ringkasan Laporan Keuangan', monthLabel(mk)],
+    ['Total Pemasukan', income],
+    ['Total Pengeluaran', expense],
+    ['Laba Bersih', income-expense],
+  ];
+  const wb = XLSX.utils.book_new();
+  const ws1 = XLSX.utils.aoa_to_sheet(wsData);
+  const ws2 = XLSX.utils.aoa_to_sheet(summaryData);
+  XLSX.utils.book_append_sheet(wb, ws2, 'Ringkasan');
+  XLSX.utils.book_append_sheet(wb, ws1, 'Transaksi');
+  XLSX.writeFile(wb, `Laporan-Keuangan-Kopi-${mk}.xlsx`);
+});
+
+// ---------- RENDER ALL ----------
+function renderAll(){
+  refreshMonthSelect();
+  renderDashboard();
+  renderRiwayat();
+}
+
+// ---------- BOOT ----------
+(async function boot(){
+  initFormSelects();
+  togglePelajarRow();
+  renderProdukTable();
+  await loadData();
+  renderAll();
+})();
+</script>
+</body>
+</html>
